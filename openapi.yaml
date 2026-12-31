@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: Interview Service candidate dashboard
+  version: 1.0.0
+paths:
+  /api/v1/me/interview-schedules:
+    get:
+      operationId: getMyInterviewSchedules
+      summary: List the active candidate's upcoming interview schedules in chronological order
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Upcoming schedules, including an empty list when none are scheduled
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message, data]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  message: { type: string }
+                  data:
+                    type: object
+                    required: [candidate_id, interviews]
+                    properties:
+                      candidate_id: { type: string, format: uuid }
+                      interviews:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, interview_id, interview_scheduled_at, status, candidate_response]
+                          properties:
+                            id: { type: string, format: uuid }
+                            interview_id: { type: string, format: uuid }
+                            interview_scheduled_at: { type: string, format: date-time }
+                            status: { type: string }
+                            candidate_response: { type: string, nullable: true }
+        '401':
+          description: Missing or invalid access token
+        '403':
+          description: Active candidate required
+        '503':
+          description: Identity or schedule data unavailable
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

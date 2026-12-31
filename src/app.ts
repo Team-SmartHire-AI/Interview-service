@@ -21,6 +21,7 @@ export function createApp(container = createContainer()) {
   );
 
   app.use(container.healthRouter);
+  app.use(container.schedulesRouter);
 
   app.use((req, res) => {
     res

@@ -48,3 +48,9 @@ export class ConflictError extends AppError {
     super(ERROR_CODE.CONFLICT, message);
   }
 }
+
+export class UnavailableError extends AppError {
+  constructor() {
+    super(ERROR_CODE.UNAVAILABLE, COMMON_MESSAGES.UNAVAILABLE);
+  }
+}

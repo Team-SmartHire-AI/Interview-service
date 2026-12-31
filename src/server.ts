@@ -1,11 +1,17 @@
+import { DashboardMessage } from "./shared/messages/dashboard.messages";
+import { startPublisher } from "./infrastructure/messaging/publisher";
 import { createApp } from "./app";
 import { env } from "./infrastructure/config/env";
 import { logger } from "./infrastructure/logging/logger";
 
 const app = createApp();
+const stopPublisher =
+  env.DASHBOARD_OUTBOX_URL && env.RABBITMQ_URL
+    ? startPublisher(env.DASHBOARD_OUTBOX_URL, env.RABBITMQ_URL)
+    : undefined;
 
 const server = app.listen(env.PORT, () => {
-  logger.info({ port: env.PORT }, "Server started");
+  logger.info({ port: env.PORT }, DashboardMessage.STARTED);
 });
 
 /**
@@ -13,9 +19,10 @@ const server = app.listen(env.PORT, () => {
  * the HTTP server finishes closing.
  */
 function shutdown() {
-  logger.info("Server shutting down");
+  logger.info(DashboardMessage.SHUTDOWN);
 
-  server.close(() => {
+  server.close(async () => {
+    await stopPublisher?.();
     process.exit(0);
   });
 }
