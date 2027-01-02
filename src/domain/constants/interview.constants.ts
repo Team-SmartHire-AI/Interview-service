@@ -1,0 +1,8 @@
+export const EXCLUDED_INTERVIEW_STATES = [
+  "CANCELLED",
+  "CANCELED",
+  "DECLINED",
+  "REJECTED",
+  "COMPLETED",
+  "ENDED"
+] as const;
