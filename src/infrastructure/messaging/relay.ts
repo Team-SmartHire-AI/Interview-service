@@ -75,12 +75,16 @@ export function relay(url: string, exchange: string, drain: (publish: Publish) =
       await conn?.close().catch(() => {});
       retry = Math.min(30000, retry * 2);
     }
-    if (!stopped) timer = setTimeout(cycle, retry);
+    if (!stopped)
+      timer = setTimeout(() => {
+        active = cycle();
+      }, retry);
   }
-  void cycle();
+  let active = cycle();
   return async () => {
     stopped = true;
     clearTimeout(timer);
+    await active;
     await connection?.close().catch(() => {});
   };
 }

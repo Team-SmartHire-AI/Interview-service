@@ -1,13 +1,9 @@
 import type { CandidateIdentity } from "../interfaces/candidate-identity.interface";
-import type { IUseCase } from "../interfaces/use-case.interface";
-import type { Schedule, ScheduleRepository } from "../../domain/repositories/schedule.repository";
+import type { CandidateSchedules } from "../dtos/candidate-schedules.dto";
+import type { GetSchedulesUseCase } from "../interfaces/get-schedules.interface";
+import type { ScheduleRepository } from "../../domain/repositories/schedule.repository";
 
-export interface CandidateSchedules {
-  candidate_id: string;
-  interviews: Schedule[];
-}
-
-export class GetSchedules implements IUseCase<string, CandidateSchedules> {
+export class GetSchedules implements GetSchedulesUseCase {
   constructor(
     private readonly identity: CandidateIdentity,
     private readonly schedules: ScheduleRepository

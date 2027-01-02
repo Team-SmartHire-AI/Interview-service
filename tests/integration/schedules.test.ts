@@ -12,14 +12,17 @@ import { HTTP_STATUS } from "../../src/shared/constants";
 const candidateId = randomUUID();
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const identity = new DashboardIdentity(
-  publicKey.export({ format: "der", type: "spki" }).toString("base64")
+  publicKey.export({ format: "der", type: "spki" }).toString("base64"),
+  30,
+  3
 );
 async function bearer(
   id: string,
   role = "CANDIDATE",
   status = "ACTIVE",
   audience = "interview-service",
-  ttl = "5s"
+  ttl = "30s",
+  age = 0
 ) {
   return (
     "Bearer " +
@@ -28,7 +31,7 @@ async function bearer(
       .setAudience(audience)
       .setSubject(id)
       .setJti(randomUUID())
-      .setIssuedAt()
+      .setIssuedAt(Math.floor(Date.now() / 1000) - age)
       .setExpirationTime(ttl)
       .setProtectedHeader({ alg: "EdDSA", typ: "dashboard+jwt" })
       .sign(privateKey))
@@ -96,4 +99,13 @@ test("distinguishes an empty schedule from an unavailable database", async () =>
   expect((await empty.json()).data.interviews).toEqual([]);
   const failed = await fetch(url, { headers: { authorization } });
   expect(failed.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+});
+
+test("accepts delayed tokens and small clock skew but rejects excessive age or skew", async () => {
+  const subject = randomUUID();
+  const token = (age: number) => bearer(subject, undefined, undefined, undefined, "60s", age);
+  for (const age of [10, -2])
+    expect(await identity.requireActiveCandidate(await token(age))).toBe(subject);
+  for (const age of [40, -15])
+    await expect(identity.requireActiveCandidate(await token(age))).rejects.toThrow();
 });

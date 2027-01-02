@@ -14,5 +14,5 @@ export function createDatabase(connectionString?: string) {
     allowExitOnIdle: true
   });
   pool.on("error", () => logger.error(DashboardMessage.DB_DISCONNECTED));
-  return drizzle(pool);
+  return { db: drizzle(pool), close: () => pool.end() };
 }

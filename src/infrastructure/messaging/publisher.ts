@@ -15,6 +15,7 @@ export function startPublisher(connectionString: string, url: string) {
   });
   pool.on("error", () => console.warn(DashboardMessage.OUTBOX_DISCONNECTED));
   const db = drizzle(pool);
+  let stopping = false;
   const stop = relay(url, DashboardEvent.EXCHANGE, async (publish) => {
     const pending = await db
       .select({ candidateId: outbox.candidateId, eventId: outbox.eventId, version: outbox.version })
@@ -23,6 +24,7 @@ export function startPublisher(connectionString: string, url: string) {
       .orderBy(asc(outbox.candidateId))
       .limit(100);
     for (const row of pending) {
+      if (stopping) break;
       await publish(DashboardEvent.INTERVIEW_CHANGED, {
         eventId: row.eventId,
         version: row.version,
@@ -36,6 +38,7 @@ export function startPublisher(connectionString: string, url: string) {
     }
   });
   return async () => {
+    stopping = true;
     await stop();
     await pool.end();
   };

@@ -10,11 +10,18 @@ import { createSchedulesRouter } from "../presentation/routes/schedules.routes";
 
 export function createContainer(
   serviceName = env.SERVICE_NAME,
-  identity: CandidateIdentity = new DashboardIdentity(env.DASHBOARD_PUBLIC_KEY),
-  schedules: ScheduleRepository = new DrizzleScheduleRepository(createDatabase(env.DATABASE_URL))
+  identity: CandidateIdentity = new DashboardIdentity(
+    env.DASHBOARD_PUBLIC_KEY,
+    env.DASHBOARD_TOKEN_TTL_SECONDS,
+    env.DASHBOARD_CLOCK_TOLERANCE_SECONDS
+  ),
+  schedules?: ScheduleRepository
 ) {
+  const database = schedules ? undefined : createDatabase(env.DATABASE_URL);
+  const repository = schedules ?? new DrizzleScheduleRepository(database?.db);
   return {
+    closeDatabase: database?.close,
     healthRouter: createHealthRouter(serviceName),
-    schedulesRouter: createSchedulesRouter(new GetSchedules(identity, schedules))
+    schedulesRouter: createSchedulesRouter(new GetSchedules(identity, repository))
   };
 }

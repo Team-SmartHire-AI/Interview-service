@@ -4,7 +4,10 @@ import { createApp } from "./app";
 import { env } from "./infrastructure/config/env";
 import { logger } from "./infrastructure/logging/logger";
 
-const app = createApp();
+import { createContainer } from "./composition/container";
+
+const container = createContainer();
+const app = createApp(container);
 const stopPublisher =
   env.DASHBOARD_OUTBOX_URL && env.RABBITMQ_URL
     ? startPublisher(env.DASHBOARD_OUTBOX_URL, env.RABBITMQ_URL)
@@ -18,12 +21,18 @@ const server = app.listen(env.PORT, () => {
  * Stops accepting connections on SIGTERM or SIGINT and exits once
  * the HTTP server finishes closing.
  */
+let shuttingDown = false;
 function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
   logger.info(DashboardMessage.SHUTDOWN);
 
-  server.close(async () => {
-    await stopPublisher?.();
-    process.exit(0);
+  server.close(async (error) => {
+    const results = await Promise.allSettled([stopPublisher?.(), container.closeDatabase?.()]);
+    if (error || results.some((result) => result.status === "rejected")) {
+      logger.error(DashboardMessage.SHUTDOWN_FAILED);
+      process.exitCode = 1;
+    }
   });
 }
 
